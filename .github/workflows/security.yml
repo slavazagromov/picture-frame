@@ -1,6 +1,7 @@
 name: security
 
-# Daily CVE sweep, vulnerabilities appear without pushes; a red run IS the notification.
+# Daily CVE sweep. Keep this lightweight: scan manifests/lockfiles directly instead of
+# rebuilding the frontend every morning.
 # NOTE: GitHub disables cron schedules after 60 idle days (re-enable in the Actions tab).
 on:
   schedule:
@@ -20,18 +21,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: web/.nvmrc
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Install frontend deps
-        working-directory: web
-        run: npm ci
-
-      # Prebuilt binary (`go run` compiles ~2min), version read from the Makefile so the
-      # pin lives in one place.
       - name: Install osv-scanner
         run: |
           version="$(sed -n 's/^OSV_SCANNER_VERSION := *//p' Makefile)"
@@ -40,10 +29,14 @@ jobs:
           chmod +x "$RUNNER_TEMP/osv-scanner"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      - name: Vulnerability scan (tier 1, product)
-        run: make vuln
+      - name: Scan Go dependencies
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-  # Full tree incl. build tooling, too noisy to gate PRs; the lockfile alone is enough.
+      - name: Scan frontend lockfile
+        run: osv-scanner scan source -L web/package-lock.json
+
+  # Full npm tree including build tooling. This uses the lockfile/install only; it does
+  # not build the Svelte frontend.
   toolchain-audit:
     runs-on: ubuntu-latest
     steps:
@@ -52,6 +45,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend deps
+        working-directory: web
+        run: npm ci --ignore-scripts
 
       - name: Audit full npm tree (tier 2, toolchain)
         working-directory: web

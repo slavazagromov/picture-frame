@@ -29,6 +29,11 @@
 	const bottomNames = $derived(splitKey(fader.bottomSrc));
 	const topNames = $derived(splitKey(fader.topSrc));
 
+	const blurredFill = $derived(sse.kiosk?.blurred_fill ?? false);
+	const win = $derived(sse.kiosk?.window);
+	const autoCrop = $derived(sse.kiosk?.auto_crop ?? false);
+	const maxCropPercent = $derived(sse.kiosk?.max_crop_percent);
+
 	onDestroy(() => fader.stop());
 </script>
 
@@ -37,6 +42,10 @@
 	class="fixed top-0 left-0 transform-gpu"
 	data-testid="kiosk-slide-bottom"
 	images={bottomNames}
+	{blurredFill}
+	window={win}
+	{autoCrop}
+	{maxCropPercent}
 	testId="kiosk-img-bottom"
 	onAllLoad={() => fader.onBottomLoad()}
 	onError={() => fader.onBottomError()}
@@ -52,6 +61,10 @@
 		if (e.propertyName === 'opacity') fader.onTransitionEnd();
 	}}
 	images={topNames}
+	{blurredFill}
+	window={win}
+	{autoCrop}
+	{maxCropPercent}
 	onAllLoad={() => fader.onTopLoad()}
 	onError={() => fader.onTopError()}
 />

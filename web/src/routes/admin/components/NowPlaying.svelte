@@ -10,12 +10,20 @@
 		image,
 		aspect = null,
 		interval,
-		shuffle
+		shuffle,
+		blurredFill = false,
+		window: win,
+		autoCrop = false,
+		maxCropPercent
 	}: {
 		image: ImagePayload | null;
 		aspect?: number | null;
 		interval: string;
 		shuffle: boolean;
+		blurredFill?: boolean;
+		window?: { top: number; right: number; bottom: number; left: number };
+		autoCrop?: boolean;
+		maxCropPercent?: number;
 	} = $props();
 
 	const cadence = $derived(formatDuration(interval, 'Manual'));
@@ -35,7 +43,15 @@
 		>
 			{#key names.join('|')}
 				<div class="absolute inset-0" transition:fade={{ duration: 1000, easing: sineInOut }}>
-					<Slide images={names} vertical={boxAspect < 1} testId="now-playing-image" />
+					<Slide
+						images={names}
+						vertical={boxAspect < 1}
+						{blurredFill}
+						window={win}
+						{autoCrop}
+						{maxCropPercent}
+						testId="now-playing-image"
+					/>
 				</div>
 			{/key}
 		</div>

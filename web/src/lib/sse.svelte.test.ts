@@ -366,7 +366,11 @@ describe('SSESubscriber', () => {
 				hide_photo_info: false,
 				timezone: '',
 				sensors: ['inside:temperature'],
-				weather: true
+				weather: true,
+				blurred_fill: false,
+				window: { top: 0, right: 0, bottom: 0, left: 0 },
+				auto_crop: false,
+				max_crop_percent: 20
 			};
 			emitEvent({ event: 'kiosk', data: kiosk });
 			await tick();

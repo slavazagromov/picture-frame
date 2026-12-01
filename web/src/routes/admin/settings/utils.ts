@@ -31,7 +31,16 @@ export function createEmptyConfig(): ConfigResponseBody {
 			labels: { outside: '', inside: '', humidity: '' },
 			schedule: { off_at: '', on_at: '' }
 		},
-		slideshow: { interval: '2m', randomize: false, split_screen: true, images_dir: 'images' },
+		slideshow: {
+			interval: '2m',
+			randomize: false,
+			split_screen: true,
+			blurred_fill: false,
+			window: { top: 0, right: 0, bottom: 0, left: 0 },
+			auto_crop: false,
+			max_crop_percent: 20,
+			images_dir: 'images'
+		},
 		library: {
 			backend: 'fs',
 			immich: { share_url: '', share_password: '', share_password_set: false, sync_interval: '15m' }

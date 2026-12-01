@@ -536,6 +536,65 @@
         },
         "type": "object"
       },
+      "FaceBoxDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "x0": {
+            "format": "double",
+            "type": "number"
+          },
+          "x1": {
+            "format": "double",
+            "type": "number"
+          },
+          "y0": {
+            "format": "double",
+            "type": "number"
+          },
+          "y1": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "type": "object"
+      },
+      "ImageFocusOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ImageFocusOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "detected": {
+            "type": "boolean"
+          },
+          "faces": {
+            "items": {
+              "$ref": "#/components/schemas/FaceBoxDTO"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "detected",
+          "faces"
+        ],
+        "type": "object"
+      },
       "ImageItem": {
         "additionalProperties": false,
         "properties": {
@@ -656,6 +715,12 @@
       "KioskPayload": {
         "additionalProperties": false,
         "properties": {
+          "auto_crop": {
+            "type": "boolean"
+          },
+          "blurred_fill": {
+            "type": "boolean"
+          },
           "hide_clock_date": {
             "type": "boolean"
           },
@@ -667,6 +732,10 @@
           },
           "locale": {
             "type": "string"
+          },
+          "max_crop_percent": {
+            "format": "double",
+            "type": "number"
           },
           "overlay_position": {
             "type": "string"
@@ -688,6 +757,9 @@
           },
           "weather": {
             "type": "boolean"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
           }
         },
         "required": [
@@ -699,7 +771,11 @@
           "timezone",
           "sensors",
           "weather",
-          "labels"
+          "labels",
+          "blurred_fill",
+          "window",
+          "auto_crop",
+          "max_crop_percent"
         ],
         "type": "object"
       },
@@ -1218,6 +1294,14 @@
       "SlideshowDTO": {
         "additionalProperties": false,
         "properties": {
+          "auto_crop": {
+            "description": "Shift the crop window within Window's bounds to keep detected faces in frame, reducing blur margin",
+            "type": "boolean"
+          },
+          "blurred_fill": {
+            "description": "Show each photo at its full aspect ratio with a blurred, scaled copy of itself filling the gap instead of cropping",
+            "type": "boolean"
+          },
           "images_dir": {
             "type": "string"
           },
@@ -1225,18 +1309,33 @@
             "description": "Image advance interval, e.g. \"2m\"",
             "type": "string"
           },
+          "max_crop_percent": {
+            "description": "Cap on how far auto_crop may zoom in past the no-crop fit, as a percent of that fit's scale",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
           "randomize": {
             "type": "boolean"
           },
           "split_screen": {
             "description": "Pair mismatched-orientation photos side-by-side",
             "type": "boolean"
+          },
+          "window": {
+            "$ref": "#/components/schemas/WindowDTO",
+            "description": "Insets the sharp foreground photo from its pane's edges (blurred_fill only); the blur still fills the full pane"
           }
         },
         "required": [
           "interval",
           "randomize",
           "split_screen",
+          "blurred_fill",
+          "window",
+          "auto_crop",
+          "max_crop_percent",
           "images_dir"
         ],
         "type": "object"
@@ -1653,6 +1752,70 @@
           "ap_ssid",
           "ap_has_password",
           "hostname"
+        ],
+        "type": "object"
+      },
+      "Window": {
+        "additionalProperties": false,
+        "properties": {
+          "bottom": {
+            "format": "double",
+            "type": "number"
+          },
+          "left": {
+            "format": "double",
+            "type": "number"
+          },
+          "right": {
+            "format": "double",
+            "type": "number"
+          },
+          "top": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "type": "object"
+      },
+      "WindowDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "bottom": {
+            "format": "double",
+            "maximum": 45,
+            "minimum": 0,
+            "type": "number"
+          },
+          "left": {
+            "format": "double",
+            "maximum": 45,
+            "minimum": 0,
+            "type": "number"
+          },
+          "right": {
+            "format": "double",
+            "maximum": 45,
+            "minimum": 0,
+            "type": "number"
+          },
+          "top": {
+            "format": "double",
+            "maximum": 45,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "top",
+          "right",
+          "bottom",
+          "left"
         ],
         "type": "object"
       }
@@ -3028,6 +3191,47 @@
           }
         },
         "summary": "Serve an image file"
+      }
+    },
+    "/img/{name}/focus": {
+      "get": {
+        "operationId": "image-focus",
+        "parameters": [
+          {
+            "description": "Image filename",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Image filename",
+              "pattern": "^[a-zA-Z0-9_.~-]+\\.(jpe?g|png)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageFocusOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get detected face boxes for an image"
       }
     }
   }

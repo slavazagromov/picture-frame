@@ -58,13 +58,29 @@ value skips that half; the two can't be equal. **(live)**
 
 ## `[slideshow]`
 
-| Key              | Type     | Default  | Description                                                                                           |
-| ---------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| `interval`       | duration | `120s`   | How long each photo shows before advancing. **(live)**                                                |
-| `randomize`      | boolean  | `false`  | Shuffle the order on each full cycle. **(live)**                                                      |
-| `split_screen`   | boolean  | `true`   | Pair mismatched-orientation photos side by side instead of cropping. **(live)**                       |
-| `pair_threshold` | float    | `1.5`    | How far a photo's aspect must differ from the screen's to pair, as a factor (must be > 1). **(live)** |
-| `images_dir`     | string   | `images` | Root folder for image storage.                                                                        |
+| Key              | Type     | Default  | Description                                                                                            |
+| ---------------- | -------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `interval`       | duration | `120s`   | How long each photo shows before advancing. **(live)**                                                  |
+| `randomize`      | boolean  | `false`  | Shuffle the order on each full cycle. **(live)**                                                        |
+| `split_screen`   | boolean  | `true`   | Pair mismatched-orientation photos side by side instead of cropping. **(live)**                         |
+| `pair_threshold` | float    | `1.5`    | How far a photo's aspect must differ from the screen's to pair, as a factor (must be > 1). **(live)**   |
+| `blurred_fill`   | boolean  | `false`  | Show each photo at its full aspect ratio over a blurred, zoomed copy of itself instead of cropping. **(live)** |
+| `auto_crop`         | boolean | `false`  | Shift the display window to keep detected faces in frame, reducing the blurred margin (`blurred_fill` only). **(live)** |
+| `max_crop_percent`  | float   | `20`     | Cap on how far `auto_crop` may zoom in past the no-crop fit, 0-100. **(live)**                          |
+| `images_dir`     | string   | `images` | Root folder for image storage.                                                                          |
+
+### `[slideshow.window]`
+
+Insets the sharp foreground photo from its pane's edges, as a percent of that edge's dimension
+(`blurred_fill` only — the blur still fills the pane edge to edge). All zero (the default) is a
+full-bleed pane, identical to `blurred_fill` alone.
+
+| Key      | Type  | Default | Description                              |
+| -------- | ----- | ------- | ----------------------------------------- |
+| `top`    | float | `0`     | Inset from the top edge, 0-45. **(live)** |
+| `right`  | float | `0`     | Inset from the right edge, 0-45. **(live)** |
+| `bottom` | float | `0`     | Inset from the bottom edge, 0-45. **(live)** |
+| `left`   | float | `0`     | Inset from the left edge, 0-45. **(live)** |
 
 ## `[library]`
 

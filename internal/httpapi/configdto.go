@@ -106,12 +106,37 @@ func labelsToState(c config.KioskLabelsConfig) state.KioskLabels {
 	return state.KioskLabels{Outside: c.Outside, Inside: c.Inside, Humidity: c.Humidity}
 }
 
+// The window conversions live together for the same reason as the label ones above.
+func windowToDTO(c config.WindowConfig) WindowDTO {
+	return WindowDTO{Top: c.Top, Right: c.Right, Bottom: c.Bottom, Left: c.Left}
+}
+
+func windowFromDTO(d WindowDTO) config.WindowConfig {
+	return config.WindowConfig{Top: d.Top, Right: d.Right, Bottom: d.Bottom, Left: d.Left}
+}
+
+func windowToState(c config.WindowConfig) state.Window {
+	return state.Window{Top: c.Top, Right: c.Right, Bottom: c.Bottom, Left: c.Left}
+}
+
 // SlideshowDTO maps config.SlideshowConfig.
 type SlideshowDTO struct {
-	Interval    string `json:"interval" doc:"Image advance interval, e.g. \"2m\""`
-	Randomize   bool   `json:"randomize"`
-	SplitScreen bool   `json:"split_screen" doc:"Pair mismatched-orientation photos side-by-side"`
-	ImagesDir   string `json:"images_dir"`
+	Interval       string    `json:"interval" doc:"Image advance interval, e.g. \"2m\""`
+	Randomize      bool      `json:"randomize"`
+	SplitScreen    bool      `json:"split_screen" doc:"Pair mismatched-orientation photos side-by-side"`
+	BlurredFill    bool      `json:"blurred_fill" doc:"Show each photo at its full aspect ratio with a blurred, scaled copy of itself filling the gap instead of cropping"`
+	Window         WindowDTO `json:"window" doc:"Insets the sharp foreground photo from its pane's edges (blurred_fill only); the blur still fills the full pane"`
+	AutoCrop       bool      `json:"auto_crop" doc:"Shift the crop window within Window's bounds to keep detected faces in frame, reducing blur margin"`
+	MaxCropPercent float64   `json:"max_crop_percent" minimum:"0" maximum:"100" doc:"Cap on how far auto_crop may zoom in past the no-crop fit, as a percent of that fit's scale"`
+	ImagesDir      string    `json:"images_dir"`
+}
+
+// WindowDTO maps config.WindowConfig: percent insets (0-45) from each pane edge.
+type WindowDTO struct {
+	Top    float64 `json:"top" minimum:"0" maximum:"45"`
+	Right  float64 `json:"right" minimum:"0" maximum:"45"`
+	Bottom float64 `json:"bottom" minimum:"0" maximum:"45"`
+	Left   float64 `json:"left" minimum:"0" maximum:"45"`
 }
 
 // LibraryDTO maps config.LibraryConfig.
@@ -212,10 +237,14 @@ func toDTO(cfg config.Config) ConfigDTO {
 			Schedule:        ScheduleDTO{OffAt: cfg.Display.Schedule.OffAt, OnAt: cfg.Display.Schedule.OnAt},
 		},
 		Slideshow: SlideshowDTO{
-			Interval:    durString(cfg.Slideshow.Interval.Duration),
-			Randomize:   cfg.Slideshow.Randomize,
-			SplitScreen: cfg.Slideshow.SplitScreen,
-			ImagesDir:   cfg.Slideshow.ImagesDir,
+			Interval:       durString(cfg.Slideshow.Interval.Duration),
+			Randomize:      cfg.Slideshow.Randomize,
+			SplitScreen:    cfg.Slideshow.SplitScreen,
+			BlurredFill:    cfg.Slideshow.BlurredFill,
+			Window:         windowToDTO(cfg.Slideshow.Window),
+			AutoCrop:       cfg.Slideshow.AutoCrop,
+			MaxCropPercent: cfg.Slideshow.MaxCropPercent,
+			ImagesDir:      cfg.Slideshow.ImagesDir,
 		},
 		Library: LibraryDTO{
 			Backend: cfg.Library.Backend,
@@ -358,6 +387,10 @@ func applySlideshowDTO(dst *config.SlideshowConfig, dto SlideshowDTO) error {
 	dst.Interval = interval
 	dst.Randomize = dto.Randomize
 	dst.SplitScreen = dto.SplitScreen
+	dst.BlurredFill = dto.BlurredFill
+	dst.Window = windowFromDTO(dto.Window)
+	dst.AutoCrop = dto.AutoCrop
+	dst.MaxCropPercent = dto.MaxCropPercent
 	// The toggle-only DTO omits pair_threshold; coerce an invalid running value so
 	// enabling split-screen can't produce a config that fails Validate (>1 required).
 	if dst.SplitScreen && dst.PairThreshold <= 1 {
@@ -512,6 +545,10 @@ func KioskEventPayload(cfg config.Config, weatherActive bool) state.KioskPayload
 		Sensors:         config.SensorKeys(cfg.Sensors),
 		Weather:         weatherActive,
 		Labels:          labelsToState(cfg.Display.Labels),
+		BlurredFill:     cfg.Slideshow.BlurredFill,
+		Window:          windowToState(cfg.Slideshow.Window),
+		AutoCrop:        cfg.Slideshow.AutoCrop,
+		MaxCropPercent:  cfg.Slideshow.MaxCropPercent,
 	}
 }
 

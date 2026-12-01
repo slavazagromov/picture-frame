@@ -9,6 +9,7 @@
 	import Field from './Field.svelte';
 	import ToggleRow from './ToggleRow.svelte';
 	import ScheduleField from './ScheduleField.svelte';
+	import PercentSlider from './PercentSlider.svelte';
 
 	let {
 		slideshow = $bindable(),
@@ -29,6 +30,11 @@
 	const motion = $derived(hasMotionSensor(sensors));
 	const randomizeChanged = $derived(slideshow.randomize !== savedSlideshow.randomize);
 	const splitChanged = $derived(slideshow.split_screen !== savedSlideshow.split_screen);
+	const blurredFillChanged = $derived(slideshow.blurred_fill !== savedSlideshow.blurred_fill);
+	const autoCropChanged = $derived(slideshow.auto_crop !== savedSlideshow.auto_crop);
+	const maxCropPercentChanged = $derived(
+		slideshow.max_crop_percent !== savedSlideshow.max_crop_percent
+	);
 	// structural compare so a new label field is covered without touching this
 	const labelsChanged = $derived(!eq(display.labels, savedDisplay.labels));
 
@@ -38,6 +44,25 @@
 		{ value: 'top-left', label: 'Top, clock on the left' },
 		{ value: 'top-right', label: 'Top, clock on the right' }
 	] as const;
+	// structural compare, same as labelsChanged, for the four window sides as a group
+	const windowChanged = $derived(!eq(slideshow.window, savedSlideshow.window));
+
+	// Editing aid only, not a saved setting: when on, dragging one side of an
+	// opposite pair carries the other side along, keeping the window centered.
+	let linkOpposite = $state(false);
+
+	type Side = 'top' | 'right' | 'bottom' | 'left';
+	const OPPOSITE_SIDE: Record<Side, Side> = {
+		top: 'bottom',
+		bottom: 'top',
+		left: 'right',
+		right: 'left'
+	};
+
+	function setSide(side: Side, v: number): void {
+		slideshow.window[side] = v;
+		if (linkOpposite) slideshow.window[OPPOSITE_SIDE[side]] = v;
+	}
 </script>
 
 <div id="sec-essentials" class="card bg-surface-100-900 scroll-mt-20 space-y-5 p-6">
@@ -71,6 +96,82 @@
 		onrevert={() => (slideshow.split_screen = savedSlideshow.split_screen)}
 		testId="split-screen-switch"
 	/>
+
+	<ToggleRow
+		label="Blurred fill (no cropping)"
+		checked={slideshow.blurred_fill}
+		changed={blurredFillChanged}
+		onchange={(v) => (slideshow.blurred_fill = v)}
+		onrevert={() => (slideshow.blurred_fill = savedSlideshow.blurred_fill)}
+		testId="blurred-fill-switch"
+	/>
+
+	{#if slideshow.blurred_fill}
+		<Field
+			label="Display window"
+			help="Shrinks the sharp photo within the screen (the blur still fills edge to edge) — use this if your frame's visible opening is smaller than the panel, or a different aspect ratio."
+			changed={windowChanged}
+			onrevert={() => (slideshow.window = { ...savedSlideshow.window })}
+			class="pl-4"
+		>
+			<div class="space-y-3">
+				<ToggleRow
+					label="Link opposite sides"
+					checked={linkOpposite}
+					changed={false}
+					onchange={(v) => (linkOpposite = v)}
+					onrevert={() => {}}
+					testId="window-link-switch"
+				/>
+				<PercentSlider
+					label="Top"
+					value={slideshow.window.top}
+					onchange={(v) => setSide('top', v)}
+					testId="window-top-slider"
+				/>
+				<PercentSlider
+					label="Right"
+					value={slideshow.window.right}
+					onchange={(v) => setSide('right', v)}
+					testId="window-right-slider"
+				/>
+				<PercentSlider
+					label="Bottom"
+					value={slideshow.window.bottom}
+					onchange={(v) => setSide('bottom', v)}
+					testId="window-bottom-slider"
+				/>
+				<PercentSlider
+					label="Left"
+					value={slideshow.window.left}
+					onchange={(v) => setSide('left', v)}
+					testId="window-left-slider"
+				/>
+			</div>
+		</Field>
+
+		<ToggleRow
+			label="Auto-crop to subject"
+			checked={slideshow.auto_crop}
+			changed={autoCropChanged}
+			onchange={(v) => (slideshow.auto_crop = v)}
+			onrevert={() => (slideshow.auto_crop = savedSlideshow.auto_crop)}
+			testId="auto-crop-switch"
+		/>
+
+		{#if slideshow.auto_crop}
+			<PercentSlider
+				label="Max crop"
+				help="Caps how aggressively auto-crop is allowed to zoom in."
+				value={slideshow.max_crop_percent}
+				max={100}
+				changed={maxCropPercentChanged}
+				onchange={(v) => (slideshow.max_crop_percent = v)}
+				onrevert={() => (slideshow.max_crop_percent = savedSlideshow.max_crop_percent)}
+				testId="max-crop-slider"
+			/>
+		{/if}
+	{/if}
 
 	<DurationSlider
 		label="Turn screen off when idle"

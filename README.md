@@ -80,3 +80,19 @@ install.
 ## License
 
 [Apache 2.0](LICENSE).
+
+---
+
+## About this fork
+
+This is a personal, modified fork of [MateEke/picture-frame](https://github.com/MateEke/picture-frame)
+by Máté Eke, used under the Apache License 2.0 (see [LICENSE](LICENSE)). It is not the official
+project. Changes in this fork, on the `stan` branch on top of the original `main`:
+
+- Immich photo date/place caption and a configurable clock position (this fork).
+- Pause slideshow advances while the screen is off, adapted from
+  [RiccardoMaistri/picture-frame](https://github.com/RiccardoMaistri/picture-frame).
+- Immich 2/3 timeline-bucket compatibility retry, adapted from RiccardoMaistri/picture-frame.
+- Blurred-fill display, adjustable display window and subject-aware (face) auto-crop, from
+  [webbms72/picture-frame](https://github.com/webbms72/picture-frame), using
+  [esimov/pigo](https://github.com/esimov/pigo) (MIT) for face detection.

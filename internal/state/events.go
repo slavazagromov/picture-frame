@@ -79,6 +79,16 @@ type KioskPayload struct {
 	Sensors         []string    `json:"sensors"`
 	Weather         bool        `json:"weather"`
 	Labels          KioskLabels `json:"labels"`
+	// BlurredFill: show each photo at its full aspect ratio with a blurred,
+	// scaled copy of itself filling the letterbox gap instead of cropping.
+	BlurredFill bool `json:"blurred_fill"`
+	// Window insets the sharp foreground photo within its pane (BlurredFill only).
+	Window Window `json:"window"`
+	// AutoCrop shifts the crop window within Window's bounds to keep detected faces in
+	// frame, reducing blur margin.
+	AutoCrop bool `json:"auto_crop"`
+	// MaxCropPercent caps how far AutoCrop may zoom in past the no-crop fit.
+	MaxCropPercent float64 `json:"max_crop_percent"`
 }
 
 // KioskLabels mirrors config.KioskLabelsConfig; empty strings hide the caption.
@@ -86,6 +96,14 @@ type KioskLabels struct {
 	Outside  string `json:"outside"`
 	Inside   string `json:"inside"`
 	Humidity string `json:"humidity"`
+}
+
+// Window mirrors config.WindowConfig: percent insets (0-45) from each pane edge.
+type Window struct {
+	Top    float64 `json:"top"`
+	Right  float64 `json:"right"`
+	Bottom float64 `json:"bottom"`
+	Left   float64 `json:"left"`
 }
 
 func (KioskPayload) busPayload() {}

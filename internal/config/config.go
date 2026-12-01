@@ -105,6 +105,29 @@ type SlideshowConfig struct {
 	// is the aspect deviation factor (>1) at which a photo counts as an outlier.
 	SplitScreen   bool    `toml:"split_screen"`
 	PairThreshold float64 `toml:"pair_threshold"`
+	// BlurredFill shows each photo at its full, uncropped aspect ratio with a
+	// heavily blurred, scaled copy of the same photo filling the letterbox gap.
+	BlurredFill bool `toml:"blurred_fill"`
+	// Window shrinks the sharp foreground photo within its pane (BlurredFill only);
+	// the blurred background still fills the full pane edge to edge.
+	Window WindowConfig `toml:"window"`
+	// AutoCrop shifts the sharp foreground photo's crop window (within Window's bounds)
+	// toward whatever keeps detected faces in frame, reducing blur margin. Falls back to
+	// today's centered behavior when no faces are detected or none is needed.
+	AutoCrop bool `toml:"auto_crop"`
+	// MaxCropPercent caps how far AutoCrop may zoom in past the no-crop (contain) fit, as a
+	// percent of that fit's scale (0-100, enforced by Validate).
+	MaxCropPercent float64 `toml:"max_crop_percent"`
+}
+
+// WindowConfig insets the sharp foreground photo from its pane's edges, as a percent
+// of that edge's dimension (0-45 each, enforced by Validate). All zero (the default)
+// is pixel-identical to a full-bleed BlurredFill pane.
+type WindowConfig struct {
+	Top    float64 `toml:"top"`
+	Right  float64 `toml:"right"`
+	Bottom float64 `toml:"bottom"`
+	Left   float64 `toml:"left"`
 }
 
 // Known display backend names.
@@ -242,11 +265,12 @@ func defaults() Config {
 			Locale:     "en-US",
 		},
 		Slideshow: SlideshowConfig{
-			Interval:      Duration{120 * time.Second},
-			ImagesDir:     "images",
-			Randomize:     false,
-			SplitScreen:   true,
-			PairThreshold: DefaultPairThreshold,
+			Interval:       Duration{120 * time.Second},
+			ImagesDir:      "images",
+			Randomize:      false,
+			SplitScreen:    true,
+			PairThreshold:  DefaultPairThreshold,
+			MaxCropPercent: 20,
 		},
 		Library: LibraryConfig{
 			Backend: BackendFS,

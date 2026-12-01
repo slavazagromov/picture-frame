@@ -34,6 +34,19 @@ func TestKioskEventPayload(t *testing.T) {
 	if got.Labels != wantLabels {
 		t.Errorf("labels: got %+v, want %+v", got.Labels, wantLabels)
 	}
+	if !got.BlurredFill {
+		t.Error("blurred_fill: want true (set in fullTestConfig)")
+	}
+	wantWindow := state.Window{Top: 1, Right: 2, Bottom: 3, Left: 4}
+	if got.Window != wantWindow {
+		t.Errorf("window: got %+v, want %+v", got.Window, wantWindow)
+	}
+	if !got.AutoCrop {
+		t.Error("auto_crop: want true (set in fullTestConfig)")
+	}
+	if got.MaxCropPercent != 25 {
+		t.Errorf("max_crop_percent: got %v, want 25", got.MaxCropPercent)
+	}
 
 	if KioskEventPayload(cfg, false).Weather {
 		t.Error("weather: want false when not weatherActive")
@@ -56,9 +69,13 @@ func fullTestConfig() config.Config {
 			Schedule:      config.ScheduleConfig{OffAt: "23:00", OnAt: "07:00"},
 		},
 		Slideshow: config.SlideshowConfig{
-			Interval:  config.Duration{Duration: 2 * time.Minute},
-			Randomize: true,
-			ImagesDir: "images",
+			Interval:       config.Duration{Duration: 2 * time.Minute},
+			Randomize:      true,
+			BlurredFill:    true,
+			Window:         config.WindowConfig{Top: 1, Right: 2, Bottom: 3, Left: 4},
+			AutoCrop:       true,
+			MaxCropPercent: 25,
+			ImagesDir:      "images",
 		},
 		Library: config.LibraryConfig{
 			Backend: config.BackendFS,
@@ -185,6 +202,46 @@ func TestToDTOZeroDurationIsEmpty(t *testing.T) {
 
 	if dto.Sensors[0].PollInterval != "" {
 		t.Errorf("zero poll_interval should be empty string, got %q", dto.Sensors[0].PollInterval)
+	}
+}
+
+func TestSlideshowBlurredFillRoundTrip(t *testing.T) {
+	cfg := fullTestConfig()
+	cfg.Slideshow.BlurredFill = true
+
+	dto := toDTO(cfg)
+	if !dto.Slideshow.BlurredFill {
+		t.Fatal("toDTO: blurred_fill = false, want true")
+	}
+
+	dto.Slideshow.BlurredFill = false
+	out, err := applyDTO(dto, cfg)
+	if err != nil {
+		t.Fatalf("applyDTO: %v", err)
+	}
+	if out.Slideshow.BlurredFill {
+		t.Errorf("applyDTO: blurred_fill = true, want false")
+	}
+}
+
+func TestSlideshowWindowRoundTrip(t *testing.T) {
+	cfg := fullTestConfig()
+	cfg.Slideshow.Window = config.WindowConfig{Top: 5, Right: 10, Bottom: 15, Left: 20}
+
+	dto := toDTO(cfg)
+	want := WindowDTO{Top: 5, Right: 10, Bottom: 15, Left: 20}
+	if dto.Slideshow.Window != want {
+		t.Fatalf("toDTO: window = %+v, want %+v", dto.Slideshow.Window, want)
+	}
+
+	dto.Slideshow.Window = WindowDTO{Top: 1, Right: 2, Bottom: 3, Left: 4}
+	out, err := applyDTO(dto, cfg)
+	if err != nil {
+		t.Fatalf("applyDTO: %v", err)
+	}
+	wantOut := config.WindowConfig{Top: 1, Right: 2, Bottom: 3, Left: 4}
+	if out.Slideshow.Window != wantOut {
+		t.Errorf("applyDTO: window = %+v, want %+v", out.Slideshow.Window, wantOut)
 	}
 }
 

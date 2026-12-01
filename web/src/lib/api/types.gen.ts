@@ -207,6 +207,22 @@ export type ErrorModel = {
     type?: string;
 };
 
+export type FaceBoxDto = {
+    x0: number;
+    x1: number;
+    y0: number;
+    y1: number;
+};
+
+export type ImageFocusOutputBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    detected: boolean;
+    faces: Array<FaceBoxDto> | null;
+};
+
 export type ImageItem = {
     /**
      * A URL to the JSON Schema for this object.
@@ -258,15 +274,19 @@ export type KioskLabelsDto = {
 };
 
 export type KioskPayload = {
+    auto_crop: boolean;
+    blurred_fill: boolean;
     hide_clock_date: boolean;
     hide_photo_info: boolean;
     labels: KioskLabels;
     locale: string;
+    max_crop_percent: number;
     overlay_position: string;
     sensors: Array<string> | null;
     timezone: string;
     version: string;
     weather: boolean;
+    window: Window;
 };
 
 export type LibraryDto = {
@@ -492,16 +512,32 @@ export type SetScreenRequest = {
 };
 
 export type SlideshowDto = {
+    /**
+     * Shift the crop window within Window's bounds to keep detected faces in frame, reducing blur margin
+     */
+    auto_crop: boolean;
+    /**
+     * Show each photo at its full aspect ratio with a blurred, scaled copy of itself filling the gap instead of cropping
+     */
+    blurred_fill: boolean;
     images_dir: string;
     /**
      * Image advance interval, e.g. "2m"
      */
     interval: string;
+    /**
+     * Cap on how far auto_crop may zoom in past the no-crop fit, as a percent of that fit's scale
+     */
+    max_crop_percent: number;
     randomize: boolean;
     /**
      * Pair mismatched-orientation photos side-by-side
      */
     split_screen: boolean;
+    /**
+     * Insets the sharp foreground photo from its pane's edges (blurred_fill only); the blur still fills the full pane
+     */
+    window: WindowDto;
 };
 
 export type SystemDevicesBody = {
@@ -706,6 +742,20 @@ export type WiFiState = {
     ssid: string;
 };
 
+export type Window = {
+    bottom: number;
+    left: number;
+    right: number;
+    top: number;
+};
+
+export type WindowDto = {
+    bottom: number;
+    left: number;
+    right: number;
+    top: number;
+};
+
 export type ApRequestWritable = {
     /**
      * Whether to enable the access point
@@ -807,6 +857,11 @@ export type ErrorModelWritable = {
      * A URI reference to human-readable documentation for the error.
      */
     type?: string;
+};
+
+export type ImageFocusOutputBodyWritable = {
+    detected: boolean;
+    faces: Array<FaceBoxDto> | null;
 };
 
 export type ImageItemWritable = {
@@ -2044,3 +2099,33 @@ export type ServeImageResponses = {
      */
     200: unknown;
 };
+
+export type ImageFocusData = {
+    body?: never;
+    path: {
+        /**
+         * Image filename
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/img/{name}/focus';
+};
+
+export type ImageFocusErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ImageFocusError = ImageFocusErrors[keyof ImageFocusErrors];
+
+export type ImageFocusResponses = {
+    /**
+     * OK
+     */
+    200: ImageFocusOutputBody;
+};
+
+export type ImageFocusResponse = ImageFocusResponses[keyof ImageFocusResponses];

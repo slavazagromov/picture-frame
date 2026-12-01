@@ -956,3 +956,109 @@ on_at = "07:00"
 		t.Errorf("schedule: got %+v, want %+v", cfg.Display.Schedule, want)
 	}
 }
+
+func TestLoadSlideshowBlurredFill(t *testing.T) {
+	dir := t.TempDir()
+	userPath := write(t, dir, "config.toml", `
+[slideshow]
+blurred_fill = true
+`)
+	cfg, err := config.Load(userPath, filepath.Join(dir, "overrides.toml"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !cfg.Slideshow.BlurredFill {
+		t.Error("slideshow.blurred_fill: got false, want true")
+	}
+}
+
+func TestLoadSlideshowAutoCrop(t *testing.T) {
+	dir := t.TempDir()
+	userPath := write(t, dir, "config.toml", `
+[slideshow]
+auto_crop = true
+max_crop_percent = 35
+`)
+	cfg, err := config.Load(userPath, filepath.Join(dir, "overrides.toml"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !cfg.Slideshow.AutoCrop {
+		t.Error("slideshow.auto_crop: got false, want true")
+	}
+	if cfg.Slideshow.MaxCropPercent != 35 {
+		t.Errorf("slideshow.max_crop_percent: got %v, want 35", cfg.Slideshow.MaxCropPercent)
+	}
+}
+
+func TestLoadSlideshowWindow(t *testing.T) {
+	dir := t.TempDir()
+	userPath := write(t, dir, "config.toml", `
+[slideshow.window]
+top = 10
+right = 20
+bottom = 30
+left = 40
+`)
+	cfg, err := config.Load(userPath, filepath.Join(dir, "overrides.toml"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := config.WindowConfig{Top: 10, Right: 20, Bottom: 30, Left: 40}
+	if cfg.Slideshow.Window != want {
+		t.Errorf("slideshow.window: got %+v, want %+v", cfg.Slideshow.Window, want)
+	}
+}
+
+func TestValidateWindow(t *testing.T) {
+	cases := []struct {
+		name    string
+		window  config.WindowConfig
+		wantErr bool
+	}{
+		{"all zero", config.WindowConfig{}, false},
+		{"valid values", config.WindowConfig{Top: 10, Right: 20, Bottom: 30, Left: 45}, false},
+		{"top too high", config.WindowConfig{Top: 46}, true},
+		{"right negative", config.WindowConfig{Right: -1}, true},
+		{"bottom too high", config.WindowConfig{Bottom: 100}, true},
+		{"left too high", config.WindowConfig{Left: 45.1}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &config.Config{Slideshow: config.SlideshowConfig{Window: tc.window}}
+			err := cfg.Validate()
+			if tc.wantErr && err == nil {
+				t.Fatal("expected error, got nil")
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
+
+func TestValidateMaxCropPercent(t *testing.T) {
+	cases := []struct {
+		name    string
+		pct     float64
+		wantErr bool
+	}{
+		{"zero", 0, false},
+		{"default", 20, false},
+		{"max", 100, false},
+		{"negative", -1, true},
+		{"over 100", 100.1, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &config.Config{Slideshow: config.SlideshowConfig{MaxCropPercent: tc.pct}}
+			err := cfg.Validate()
+			if tc.wantErr && err == nil {
+				t.Fatal("expected error, got nil")
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}

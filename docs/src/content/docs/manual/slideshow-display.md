@@ -42,6 +42,46 @@ a frame to portrait pairs landscape photos instead. How far a photo's shape must
 pairs is `slideshow.pair_threshold` in the [configuration reference](/reference/configuration/),
 and the default suits most screens.
 
+## Blurred fill
+
+**Blurred fill** is another way to avoid cropping: instead of pairing mismatched photos side by
+side, each photo shows at its full, uncropped aspect ratio, with a heavily blurred and zoomed copy
+of the same photo filling the gap on either side (or above and below, for a portrait photo on a
+landscape screen).
+
+The toggle is off by default (`slideshow.blurred_fill`). It works alongside split-screen pairing
+rather than replacing it — a paired photo is shown uncropped already, so blurred fill mainly
+affects lone photos whose shape doesn't match the screen.
+
+### Display window
+
+With blurred fill on, **Display window** shrinks the sharp photo further within the screen —
+the blur still fills the panel edge to edge, but the crisp photo sits in a smaller box inside
+it. This is for frames whose visible opening doesn't match the panel: a mat or bezel that's
+smaller than the panel, cut to a different aspect ratio, or off-center.
+
+**Top**, **Right**, **Bottom**, and **Left** each go from 0% (touching the panel edge) to 45%,
+independently — set them to match your frame's actual opening, even if it's off-center. Turn on
+**Link opposite sides** to keep Top/Bottom and Left/Right moving together while you drag, for a
+quick, even, centered shrink; it's an editing aid only, not a saved setting.
+
+### Auto-crop to subject
+
+With blurred fill on, **Auto-crop to subject** shifts where the sharp photo sits within the
+Display window to keep faces in frame while showing as little blur as possible. It only ever
+moves and zooms within the Display window's own bounds — the window's Top/Right/Bottom/Left
+settings mean exactly what they meant before, unaffected by this toggle.
+
+Detection runs once per photo, in the background, the first time each photo is seen (on upload or
+library sync); a photo with no detected face — or one not yet processed — falls back to the
+plain, centered Display window box, same as with auto-crop off. Auto-crop never crops a detected
+face out of frame; with more than one face in a photo, it keeps all of them in frame, favoring a
+box closer to center when there's room to.
+
+**Max crop** caps how aggressively auto-crop is allowed to zoom in past the no-crop fit, as a
+percent — 20% by default. Raise it to shrink the blurred margin further when a photo's faces
+allow it; lower it toward 0% to keep auto-crop's zooming closer to the original, un-cropped photo.
+
 ## Turning the screen off when idle
 
 **Turn screen off when idle** blanks the panel after a stretch with no motion, and motion

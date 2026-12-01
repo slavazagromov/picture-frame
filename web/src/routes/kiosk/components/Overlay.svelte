@@ -117,7 +117,7 @@
 			<div
 				data-testid="kiosk-readings"
 				class={[
-					'flex gap-9 portrait:ml-0 portrait:mr-0',
+					'flex gap-9 portrait:mr-0 portrait:ml-0',
 					clockRight
 						? 'mr-auto text-left portrait:text-right'
 						: 'ml-auto text-right portrait:text-left'
@@ -129,7 +129,9 @@
 						<div
 							class={[
 								'flex items-baseline gap-4 text-5xl font-normal',
-								clockRight ? 'justify-start portrait:justify-end' : 'justify-end portrait:justify-start'
+								clockRight
+									? 'justify-start portrait:justify-end'
+									: 'justify-end portrait:justify-start'
 							]}
 						>
 							{#if weatherEnabled}

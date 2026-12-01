@@ -3,9 +3,9 @@ import { formatPhotoCaption } from './photoCaption';
 
 describe('formatPhotoCaption', () => {
 	it('joins month-year and place', () => {
-		expect(formatPhotoCaption({ taken: '2019-07-04', place: 'Gulf Shores, United States' }, 'en-US')).toBe(
-			'July 2019 · Gulf Shores, United States'
-		);
+		expect(
+			formatPhotoCaption({ taken: '2019-07-04', place: 'Gulf Shores, United States' }, 'en-US')
+		).toBe('July 2019 · Gulf Shores, United States');
 	});
 	it('localizes the month', () => {
 		expect(formatPhotoCaption({ taken: '2019-07-04' }, 'ru-RU')).toMatch(/2019/);

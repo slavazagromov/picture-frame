@@ -231,7 +231,11 @@
 		changed={display.overlay_position !== savedDisplay.overlay_position}
 		onrevert={() => (display.overlay_position = savedDisplay.overlay_position)}
 	>
-		<select class="select" bind:value={display.overlay_position} data-testid="setting-overlay-position">
+		<select
+			class="select"
+			bind:value={display.overlay_position}
+			data-testid="setting-overlay-position"
+		>
 			{#each OVERLAY_POSITIONS as p (p.value)}
 				<option value={p.value}>{p.label}</option>
 			{/each}

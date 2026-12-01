@@ -10,7 +10,9 @@ export function formatPhotoCaption(c: PhotoCaption | null | undefined, locale: s
 		const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
 		try {
 			parts.push(
-				new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d)
+				new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+					d
+				)
 			);
 		} catch {
 			parts.push(m[1]);

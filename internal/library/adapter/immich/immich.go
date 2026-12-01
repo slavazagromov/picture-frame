@@ -227,13 +227,42 @@ func (c *Client) enumerate(ctx context.Context, albumID string) ([]library.Asset
 	var out []library.Asset
 	for _, b := range buckets {
 		var bucket timelineBucket
-		q := url.Values{"albumId": {albumID}, "timeBucket": {b.TimeBucket}}
-		if err := c.getJSON(ctx, "/api/timeline/bucket", q, &bucket); err != nil {
+		if err := getTimelineBucket(ctx, c.getJSON, albumID, b.TimeBucket, &bucket); err != nil {
 			return nil, 0, fmt.Errorf("immich: bucket %s: %w", b.TimeBucket, err)
 		}
 		out = appendImageAssets(out, bucket)
 	}
 	return out, len(buckets), nil
+}
+
+// altBucketParam returns the other spelling of a timeBucket: Immich 2 used a
+// bare YYYY-MM-DD, Immich 3 wants YYYY-MM-DDT00:00:00.000Z. Empty when there is
+// no alternative form.
+func altBucketParam(bucket string) string {
+	switch {
+	case len(bucket) == 10 && bucket[4] == '-' && bucket[7] == '-':
+		return bucket + "T00:00:00.000Z"
+	case len(bucket) > 10 && bucket[10] == 'T':
+		return bucket[:10]
+	}
+	return ""
+}
+
+type jsonGetter func(ctx context.Context, path string, q url.Values, dst any) error
+
+// getTimelineBucket fetches one bucket as listed by the server, retrying once
+// with the other date spelling when the server rejects it with a 400, so one
+// client works against both Immich 2 and Immich 3 (adapted from the
+// RiccardoMaistri/picture-frame fork).
+func getTimelineBucket(ctx context.Context, get jsonGetter, albumID, bucket string, dst any) error {
+	q := url.Values{"albumId": {albumID}, "timeBucket": {bucket}}
+	err := get(ctx, "/api/timeline/bucket", q, dst)
+	var hErr *httpError
+	if alt := altBucketParam(bucket); alt != "" && errors.As(err, &hErr) && hErr.Status == http.StatusBadRequest {
+		q.Set("timeBucket", alt)
+		return get(ctx, "/api/timeline/bucket", q, dst)
+	}
+	return err
 }
 
 type timelineBucketMeta struct {

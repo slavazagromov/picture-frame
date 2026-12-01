@@ -184,7 +184,9 @@ func run() error {
 		}
 	}()
 
-	librarySyncer, err := startLibrarySyncer(ctx, log, cfg, lib, imagesRoot, slides, aspectStore)
+	captionStore := library.LoadCaptionStore(log, imagesRoot)
+	slides.SetCaptions(captionStore.Info)
+	librarySyncer, err := startLibrarySyncer(ctx, log, cfg, lib, imagesRoot, slides, aspectStore, captionStore)
 	if err != nil {
 		return fmt.Errorf("start library syncer: %w", err)
 	}

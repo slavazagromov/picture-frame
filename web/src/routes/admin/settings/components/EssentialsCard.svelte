@@ -31,6 +31,13 @@
 	const splitChanged = $derived(slideshow.split_screen !== savedSlideshow.split_screen);
 	// structural compare so a new label field is covered without touching this
 	const labelsChanged = $derived(!eq(display.labels, savedDisplay.labels));
+
+	const OVERLAY_POSITIONS = [
+		{ value: 'bottom-left', label: 'Bottom, clock on the left' },
+		{ value: 'bottom-right', label: 'Bottom, clock on the right' },
+		{ value: 'top-left', label: 'Top, clock on the left' },
+		{ value: 'top-right', label: 'Top, clock on the right' }
+	] as const;
 </script>
 
 <div id="sec-essentials" class="card bg-surface-100-900 scroll-mt-20 space-y-5 p-6">
@@ -115,6 +122,28 @@
 		onchange={(v) => (display.hide_clock_date = v)}
 		onrevert={() => (display.hide_clock_date = savedDisplay.hide_clock_date)}
 		testId="hide-clock-date-switch"
+	/>
+
+	<Field
+		label="Clock position"
+		help="Where the clock, date and readings sit on the frame. The readings take the opposite side."
+		changed={display.overlay_position !== savedDisplay.overlay_position}
+		onrevert={() => (display.overlay_position = savedDisplay.overlay_position)}
+	>
+		<select class="select" bind:value={display.overlay_position} data-testid="setting-overlay-position">
+			{#each OVERLAY_POSITIONS as p (p.value)}
+				<option value={p.value}>{p.label}</option>
+			{/each}
+		</select>
+	</Field>
+
+	<ToggleRow
+		label="Hide photo date and place"
+		checked={display.hide_photo_info}
+		changed={display.hide_photo_info !== savedDisplay.hide_photo_info}
+		onchange={(v) => (display.hide_photo_info = v)}
+		onrevert={() => (display.hide_photo_info = savedDisplay.hide_photo_info)}
+		testId="hide-photo-info-switch"
 	/>
 
 	<Field

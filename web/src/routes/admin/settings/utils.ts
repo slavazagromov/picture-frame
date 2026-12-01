@@ -25,6 +25,8 @@ export function createEmptyConfig(): ConfigResponseBody {
 			rotation: 0,
 			locale: 'en-US',
 			hide_clock_date: false,
+			overlay_position: 'bottom-left',
+			hide_photo_info: false,
 			timezone: '',
 			labels: { outside: '', inside: '', humidity: '' },
 			schedule: { off_at: '', on_at: '' }

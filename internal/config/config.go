@@ -127,6 +127,11 @@ type DisplayConfig struct {
 	Locale string `toml:"locale"`
 	// HideClockDate hides the clock and date block on the kiosk.
 	HideClockDate bool `toml:"hide_clock_date"`
+	// OverlayPosition places the clock/readings bar: "bottom-left" (default,
+	// clock left), "bottom-right", "top-left" or "top-right"; empty means default.
+	OverlayPosition string `toml:"overlay_position"`
+	// HidePhotoInfo hides the when-and-where caption of synced (Immich) photos.
+	HidePhotoInfo bool `toml:"hide_photo_info"`
 	// Timezone is the IANA zone for the kiosk clock and date; empty follows the browser.
 	Timezone string `toml:"timezone"`
 	// Labels are the owner-provided captions under the kiosk readings;

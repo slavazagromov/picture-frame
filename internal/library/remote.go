@@ -9,6 +9,8 @@ import (
 type Asset struct {
 	ID      string // stable identity; used as the filename stem
 	Version string // opaque change token; a new value means re-download
+	// Info is optional when-and-where metadata shown as a kiosk caption.
+	Info PhotoInfo
 }
 
 // RemoteAlbum is a read-only view of an album in a remote photo service.

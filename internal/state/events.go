@@ -40,6 +40,14 @@ func (WeatherPayload) busPayload() {}
 // split pair). Empty signals no image.
 type ImagePayload struct {
 	Names []string `json:"names"`
+	// Captions align with Names; an entry is empty when that photo has no info.
+	Captions []PhotoCaption `json:"captions,omitempty"`
+}
+
+// PhotoCaption is the when-and-where of one displayed photo.
+type PhotoCaption struct {
+	Taken string `json:"taken,omitempty" doc:"Local capture date, YYYY-MM-DD"`
+	Place string `json:"place,omitempty" doc:"\"City, Country\" where the photo was taken"`
 }
 
 func (ImagePayload) busPayload() {}
@@ -61,13 +69,16 @@ func (TouchPayload) busPayload() {}
 
 // KioskPayload carries the kiosk overlay's render inputs.
 type KioskPayload struct {
-	Version       string      `json:"version"` // running build; the kiosk reloads when it changes (post-update)
-	Locale        string      `json:"locale"`
-	HideClockDate bool        `json:"hide_clock_date"`
-	Timezone      string      `json:"timezone"`
-	Sensors       []string    `json:"sensors"`
-	Weather       bool        `json:"weather"`
-	Labels        KioskLabels `json:"labels"`
+	Version       string `json:"version"` // running build; the kiosk reloads when it changes (post-update)
+	Locale        string `json:"locale"`
+	HideClockDate bool   `json:"hide_clock_date"`
+	// OverlayPosition is bottom-left (default), bottom-right, top-left or top-right.
+	OverlayPosition string      `json:"overlay_position"`
+	HidePhotoInfo   bool        `json:"hide_photo_info"`
+	Timezone        string      `json:"timezone"`
+	Sensors         []string    `json:"sensors"`
+	Weather         bool        `json:"weather"`
+	Labels          KioskLabels `json:"labels"`
 }
 
 // KioskLabels mirrors config.KioskLabelsConfig; empty strings hide the caption.

@@ -17,6 +17,10 @@
 	let locale = $derived(sse.kiosk?.locale || DEFAULT_LOCALE);
 	let timeZone = $derived(sse.kiosk?.timezone ?? '');
 	let hideClockDate = $derived(sse.kiosk?.hide_clock_date ?? false);
+	// "bottom-left" is the original layout; the readings take the other side.
+	let position = $derived(sse.kiosk?.overlay_position || 'bottom-left');
+	let atTop = $derived(position.startsWith('top'));
+	let clockRight = $derived(position.endsWith('right'));
 	let configuredSensors = $derived(new Set(sse.kiosk?.sensors ?? []));
 	let weatherEnabled = $derived(sse.kiosk?.weather ?? false);
 	let labels = $derived(sse.kiosk?.labels ?? { outside: '', inside: '', humidity: '' });
@@ -67,7 +71,16 @@
 {#if showOverlay}
 	<div
 		data-testid="kiosk-overlay"
-		class="pointer-events-none fixed inset-x-0 bottom-0 flex items-end justify-between bg-linear-to-b from-transparent to-black/30 px-15 pt-33 pb-12 text-kiosk-fg text-shadow-lg/30 portrait:flex-col portrait:items-start portrait:gap-12"
+		data-position={position}
+		class={[
+			'pointer-events-none fixed inset-x-0 flex justify-between from-transparent to-black/30 px-15 text-kiosk-fg text-shadow-lg/30 portrait:flex-col portrait:gap-12',
+			atTop
+				? 'top-0 items-start bg-linear-to-t pt-12 pb-33'
+				: 'bottom-0 items-end bg-linear-to-b pt-33 pb-12',
+			clockRight
+				? 'flex-row-reverse portrait:items-end portrait:text-right'
+				: 'portrait:items-start'
+		]}
 	>
 		{#if !hideClockDate}
 			<div data-testid="kiosk-clock-block" style="transform: {shift.lead}">
@@ -103,13 +116,21 @@
 		{#if showReadings}
 			<div
 				data-testid="kiosk-readings"
-				class="ml-auto flex gap-9 text-right portrait:ml-0 portrait:text-left"
+				class={[
+					'flex gap-9 portrait:ml-0 portrait:mr-0',
+					clockRight
+						? 'mr-auto text-left portrait:text-right'
+						: 'ml-auto text-right portrait:text-left'
+				]}
 				style="transform: {shift.trail}"
 			>
 				{#if showOutside}
 					<div class="min-w-60 portrait:min-w-0">
 						<div
-							class="flex items-baseline justify-end gap-4 text-5xl font-normal portrait:justify-start"
+							class={[
+								'flex items-baseline gap-4 text-5xl font-normal',
+								clockRight ? 'justify-start portrait:justify-end' : 'justify-end portrait:justify-start'
+							]}
 						>
 							{#if weatherEnabled}
 								<img

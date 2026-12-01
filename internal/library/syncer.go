@@ -26,7 +26,8 @@ type Syncer struct {
 	interval time.Duration
 	advance  Advancer
 	trigger  chan struct{}
-	aspect   *AspectStore // optional: caches per-image dimensions
+	aspect   *AspectStore  // optional: caches per-image dimensions
+	captions *CaptionStore // optional: per-photo date/place captions
 
 	mu     sync.Mutex
 	status Status
@@ -34,6 +35,11 @@ type Syncer struct {
 
 // SyncerOption configures optional Syncer collaborators.
 type SyncerOption func(*Syncer)
+
+// WithCaptionStore records each synced photo's when-and-where caption.
+func WithCaptionStore(c *CaptionStore) SyncerOption {
+	return func(s *Syncer) { s.captions = c }
+}
 
 // WithAspectStore records downloaded dimensions and clears them on removal.
 func WithAspectStore(a *AspectStore) SyncerOption {
@@ -158,6 +164,13 @@ func (s *Syncer) syncOnce(ctx context.Context) {
 	if (added > 0 || len(stale) > 0) && s.aspect != nil {
 		if err := s.aspect.Flush(); err != nil {
 			s.log.Warn("library: flush aspect index failed", "err", err)
+		}
+	}
+	if s.captions != nil {
+		// Metadata can change without the photo changing, so refresh every pass.
+		s.captions.Replace(remote)
+		if err := s.captions.Flush(); err != nil {
+			s.log.Warn("library: flush caption index failed", "err", err)
 		}
 	}
 	if wasEmpty && added > 0 && s.advance != nil {

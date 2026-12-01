@@ -32,6 +32,8 @@ const sampleConfig = {
 		rotation: 0 as const,
 		locale: 'en-US',
 		hide_clock_date: false,
+		overlay_position: 'bottom-left' as const,
+		hide_photo_info: false,
 		timezone: '',
 		labels: { outside: '', inside: '', humidity: '' },
 		schedule: { off_at: '', on_at: '' }

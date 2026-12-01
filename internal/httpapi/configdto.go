@@ -66,15 +66,17 @@ type ConfigMetaBody struct {
 
 // DisplayDTO maps config.DisplayConfig.
 type DisplayDTO struct {
-	BlankAfter    string         `json:"blank_after" doc:"Idle duration before screen blanks, e.g. \"20m\""`
-	Backend       string         `json:"backend" enum:"wlopm,vcgencmd"`
-	Output        string         `json:"output" doc:"Wayland connector name, e.g. \"HDMI-A-1\" (wlopm only)"`
-	Rotation      int            `json:"rotation" enum:"0,90,180,270" doc:"Counter-clockwise screen rotation in degrees (wlopm only); applied live via wlr-randr"`
-	Locale        string         `json:"locale" doc:"BCP-47 date/time locale for the kiosk clock, e.g. en-US"`
-	HideClockDate bool           `json:"hide_clock_date" doc:"Hide the clock and date block on the kiosk overlay"`
-	Timezone      string         `json:"timezone" doc:"IANA timezone for the kiosk clock/date, e.g. Europe/Budapest; empty uses the browser timezone"`
-	Labels        KioskLabelsDTO `json:"labels"`
-	Schedule      ScheduleDTO    `json:"schedule"`
+	BlankAfter      string         `json:"blank_after" doc:"Idle duration before screen blanks, e.g. \"20m\""`
+	Backend         string         `json:"backend" enum:"wlopm,vcgencmd"`
+	Output          string         `json:"output" doc:"Wayland connector name, e.g. \"HDMI-A-1\" (wlopm only)"`
+	Rotation        int            `json:"rotation" enum:"0,90,180,270" doc:"Counter-clockwise screen rotation in degrees (wlopm only); applied live via wlr-randr"`
+	Locale          string         `json:"locale" doc:"BCP-47 date/time locale for the kiosk clock, e.g. en-US"`
+	HideClockDate   bool           `json:"hide_clock_date" doc:"Hide the clock and date block on the kiosk overlay"`
+	OverlayPosition string         `json:"overlay_position" enum:"bottom-left,bottom-right,top-left,top-right" doc:"Where the clock and readings sit on the kiosk"`
+	HidePhotoInfo   bool           `json:"hide_photo_info" doc:"Hide the date and place caption of synced photos"`
+	Timezone        string         `json:"timezone" doc:"IANA timezone for the kiosk clock/date, e.g. Europe/Budapest; empty uses the browser timezone"`
+	Labels          KioskLabelsDTO `json:"labels"`
+	Schedule        ScheduleDTO    `json:"schedule"`
 }
 
 // ScheduleDTO maps config.ScheduleConfig.
@@ -197,15 +199,17 @@ func toDTO(cfg config.Config) ConfigDTO {
 		LogLevel:         logLevelOrDefault(cfg.LogLevel),
 		BluetoothAdapter: cfg.BluetoothAdapter,
 		Display: DisplayDTO{
-			BlankAfter:    durString(cfg.Display.BlankAfter.Duration),
-			Backend:       cfg.Display.Backend,
-			Output:        cfg.Display.Output,
-			Rotation:      cfg.Display.Rotation,
-			Locale:        cfg.Display.Locale,
-			HideClockDate: cfg.Display.HideClockDate,
-			Timezone:      cfg.Display.Timezone,
-			Labels:        labelsToDTO(cfg.Display.Labels),
-			Schedule:      ScheduleDTO{OffAt: cfg.Display.Schedule.OffAt, OnAt: cfg.Display.Schedule.OnAt},
+			BlankAfter:      durString(cfg.Display.BlankAfter.Duration),
+			Backend:         cfg.Display.Backend,
+			Output:          cfg.Display.Output,
+			Rotation:        cfg.Display.Rotation,
+			Locale:          cfg.Display.Locale,
+			HideClockDate:   cfg.Display.HideClockDate,
+			OverlayPosition: overlayPositionOrDefault(cfg.Display.OverlayPosition),
+			HidePhotoInfo:   cfg.Display.HidePhotoInfo,
+			Timezone:        cfg.Display.Timezone,
+			Labels:          labelsToDTO(cfg.Display.Labels),
+			Schedule:        ScheduleDTO{OffAt: cfg.Display.Schedule.OffAt, OnAt: cfg.Display.Schedule.OnAt},
 		},
 		Slideshow: SlideshowDTO{
 			Interval:    durString(cfg.Slideshow.Interval.Duration),
@@ -335,6 +339,8 @@ func applyDisplayDTO(dst *config.DisplayConfig, dto DisplayDTO) error {
 	dst.Rotation = dto.Rotation
 	dst.Locale = dto.Locale
 	dst.HideClockDate = dto.HideClockDate
+	dst.OverlayPosition = dto.OverlayPosition
+	dst.HidePhotoInfo = dto.HidePhotoInfo
 	dst.Timezone = dto.Timezone
 	dst.Labels = labelsFromDTO(dto.Labels)
 	dst.Schedule = config.ScheduleConfig{OffAt: dto.Schedule.OffAt, OnAt: dto.Schedule.OnAt}
@@ -497,13 +503,15 @@ func parseDurationOr(s, field string, fallback config.Duration) (config.Duration
 // (see startup.WeatherEnabled) gates the weather UI.
 func KioskEventPayload(cfg config.Config, weatherActive bool) state.KioskPayload {
 	return state.KioskPayload{
-		Version:       version.Version,
-		Locale:        cfg.Display.Locale,
-		HideClockDate: cfg.Display.HideClockDate,
-		Timezone:      cfg.Display.Timezone,
-		Sensors:       config.SensorKeys(cfg.Sensors),
-		Weather:       weatherActive,
-		Labels:        labelsToState(cfg.Display.Labels),
+		Version:         version.Version,
+		Locale:          cfg.Display.Locale,
+		HideClockDate:   cfg.Display.HideClockDate,
+		OverlayPosition: overlayPositionOrDefault(cfg.Display.OverlayPosition),
+		HidePhotoInfo:   cfg.Display.HidePhotoInfo,
+		Timezone:        cfg.Display.Timezone,
+		Sensors:         config.SensorKeys(cfg.Sensors),
+		Weather:         weatherActive,
+		Labels:          labelsToState(cfg.Display.Labels),
 	}
 }
 
@@ -529,4 +537,12 @@ func durString(d time.Duration) string {
 		s = trimmed + "h"
 	}
 	return s
+}
+
+// overlayPositionOrDefault normalises an unset position to the original layout.
+func overlayPositionOrDefault(p string) string {
+	if p == "" {
+		return "bottom-left"
+	}
+	return p
 }

@@ -145,6 +145,11 @@ func (d DisplayConfig) validate() error {
 	default:
 		return fmt.Errorf("rotation must be 0, 90, 180 or 270, got %d", d.Rotation)
 	}
+	switch d.OverlayPosition {
+	case "", "bottom-left", "bottom-right", "top-left", "top-right":
+	default:
+		return fmt.Errorf("overlay_position must be bottom-left, bottom-right, top-left or top-right, got %q", d.OverlayPosition)
+	}
 	return d.Schedule.validate()
 }
 

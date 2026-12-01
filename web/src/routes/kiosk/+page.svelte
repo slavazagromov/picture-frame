@@ -5,6 +5,7 @@
 	import { onMount } from 'svelte';
 	import Images from './components/Images.svelte';
 	import Overlay from './components/Overlay.svelte';
+	import PhotoCaption from './components/PhotoCaption.svelte';
 
 	const sse = getSSEContext();
 
@@ -22,6 +23,7 @@
 	<div class="h-screen w-screen overflow-hidden">
 		<Images />
 		<Overlay />
+		<PhotoCaption />
 	</div>
 {:else}
 	<div class="h-screen w-screen overflow-hidden bg-black"></div>

@@ -242,9 +242,35 @@ type timelineBucketMeta struct {
 
 // timelineBucket is the columnar (struct-of-arrays) shape Immich returns per bucket.
 type timelineBucket struct {
-	ID        []string `json:"id"`
-	IsImage   []bool   `json:"isImage"`
-	Thumbhash []string `json:"thumbhash"`
+	ID               []string  `json:"id"`
+	IsImage          []bool    `json:"isImage"`
+	Thumbhash        []string  `json:"thumbhash"`
+	FileCreatedAt    []string  `json:"fileCreatedAt"`
+	LocalOffsetHours []float64 `json:"localOffsetHours"`
+	City             []*string `json:"city"`
+	Country          []*string `json:"country"`
+}
+
+// photoInfo builds the caption metadata for asset i: the local capture date
+// (UTC timestamp shifted by the asset's own offset) and "City, Country".
+func photoInfo(b timelineBucket, i int) library.PhotoInfo {
+	var info library.PhotoInfo
+	if i < len(b.FileCreatedAt) {
+		if t, err := time.Parse(time.RFC3339Nano, b.FileCreatedAt[i]); err == nil {
+			if i < len(b.LocalOffsetHours) {
+				t = t.Add(time.Duration(b.LocalOffsetHours[i] * float64(time.Hour)))
+			}
+			info.Taken = t.UTC().Format("2006-01-02")
+		}
+	}
+	var parts []string
+	for _, col := range [][]*string{b.City, b.Country} {
+		if i < len(col) && col[i] != nil && strings.TrimSpace(*col[i]) != "" {
+			parts = append(parts, strings.TrimSpace(*col[i]))
+		}
+	}
+	info.Place = strings.Join(parts, ", ")
+	return info
 }
 
 // appendImageAssets maps the columnar payload to image assets, tolerating short
@@ -261,7 +287,7 @@ func appendImageAssets(out []library.Asset, b timelineBucket) []library.Asset {
 		if i < len(b.Thumbhash) {
 			th = b.Thumbhash[i]
 		}
-		out = append(out, library.Asset{ID: id, Version: thumbhashToken(th)})
+		out = append(out, library.Asset{ID: id, Version: thumbhashToken(th), Info: photoInfo(b, i)})
 	}
 	return out
 }

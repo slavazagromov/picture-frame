@@ -24,6 +24,14 @@ type Slideshow struct {
 	advance  chan struct{}
 	back     chan struct{}
 	restart  chan struct{}
+	captions func(name string) library.PhotoInfo // optional
+}
+
+// SetCaptions installs the lookup used to caption published slides.
+func (s *Slideshow) SetCaptions(fn func(name string) library.PhotoInfo) {
+	s.mu.Lock()
+	s.captions = fn
+	s.mu.Unlock()
 }
 
 func New(log *slog.Logger, lib *library.Library, planner *slideplan.Planner, bus *state.Bus, interval time.Duration) *Slideshow {
@@ -185,9 +193,25 @@ func (s *Slideshow) allPresent(slide *slideplan.Slide) bool {
 }
 
 func (s *Slideshow) publish(slide *slideplan.Slide) {
+	payload := state.ImagePayload{Names: slide.Names}
+	s.mu.Lock()
+	lookup := s.captions
+	s.mu.Unlock()
+	if lookup != nil {
+		hasInfo := false
+		caps := make([]state.PhotoCaption, len(slide.Names))
+		for i, name := range slide.Names {
+			info := lookup(name)
+			caps[i] = state.PhotoCaption{Taken: info.Taken, Place: info.Place}
+			hasInfo = hasInfo || !info.Empty()
+		}
+		if hasInfo {
+			payload.Captions = caps
+		}
+	}
 	s.bus.Publish(state.Event{
 		Kind:    state.KindImage,
-		Payload: state.ImagePayload{Names: slide.Names},
+		Payload: payload,
 	})
 	s.log.Debug("slideshow: displaying slide", "names", slide.Names)
 }

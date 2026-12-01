@@ -256,11 +256,16 @@ type timelineBucket struct {
 func photoInfo(b timelineBucket, i int) library.PhotoInfo {
 	var info library.PhotoInfo
 	if i < len(b.FileCreatedAt) {
-		if t, err := time.Parse(time.RFC3339Nano, b.FileCreatedAt[i]); err == nil {
+		raw := b.FileCreatedAt[i]
+		if t, err := time.Parse(time.RFC3339Nano, raw); err == nil {
+			// Zoned UTC instant: shift by the asset's own offset to get its local day.
 			if i < len(b.LocalOffsetHours) {
 				t = t.Add(time.Duration(b.LocalOffsetHours[i] * float64(time.Hour)))
 			}
 			info.Taken = t.UTC().Format("2006-01-02")
+		} else if t, err := time.Parse("2006-01-02T15:04:05.999999999", raw); err == nil {
+			// Immich v3 sends the capture time without a zone; it is already local.
+			info.Taken = t.Format("2006-01-02")
 		}
 	}
 	var parts []string

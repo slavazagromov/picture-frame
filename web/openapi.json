@@ -396,6 +396,10 @@
             "description": "Hide the clock and date block on the kiosk overlay",
             "type": "boolean"
           },
+          "hide_photo_info": {
+            "description": "Hide the date and place caption of synced photos",
+            "type": "boolean"
+          },
           "labels": {
             "$ref": "#/components/schemas/KioskLabelsDTO"
           },
@@ -405,6 +409,16 @@
           },
           "output": {
             "description": "Wayland connector name, e.g. \"HDMI-A-1\" (wlopm only)",
+            "type": "string"
+          },
+          "overlay_position": {
+            "description": "Where the clock and readings sit on the kiosk",
+            "enum": [
+              "bottom-left",
+              "bottom-right",
+              "top-left",
+              "top-right"
+            ],
             "type": "string"
           },
           "rotation": {
@@ -433,6 +447,8 @@
           "rotation",
           "locale",
           "hide_clock_date",
+          "overlay_position",
+          "hide_photo_info",
           "timezone",
           "labels",
           "schedule"
@@ -545,6 +561,15 @@
       "ImagePayload": {
         "additionalProperties": false,
         "properties": {
+          "captions": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoCaption"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "names": {
             "items": {
               "type": "string"
@@ -634,10 +659,16 @@
           "hide_clock_date": {
             "type": "boolean"
           },
+          "hide_photo_info": {
+            "type": "boolean"
+          },
           "labels": {
             "$ref": "#/components/schemas/KioskLabels"
           },
           "locale": {
+            "type": "string"
+          },
+          "overlay_position": {
             "type": "string"
           },
           "sensors": {
@@ -663,6 +694,8 @@
           "version",
           "locale",
           "hide_clock_date",
+          "overlay_position",
+          "hide_photo_info",
           "timezone",
           "sensors",
           "weather",
@@ -864,6 +897,20 @@
           "on",
           "time"
         ],
+        "type": "object"
+      },
+      "PhotoCaption": {
+        "additionalProperties": false,
+        "properties": {
+          "place": {
+            "description": "\"City, Country\" where the photo was taken",
+            "type": "string"
+          },
+          "taken": {
+            "description": "Local capture date, YYYY-MM-DD",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "PingEvent": {

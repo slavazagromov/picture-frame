@@ -133,6 +133,10 @@ export type DisplayDto = {
      * Hide the clock and date block on the kiosk overlay
      */
     hide_clock_date: boolean;
+    /**
+     * Hide the date and place caption of synced photos
+     */
+    hide_photo_info: boolean;
     labels: KioskLabelsDto;
     /**
      * BCP-47 date/time locale for the kiosk clock, e.g. en-US
@@ -142,6 +146,10 @@ export type DisplayDto = {
      * Wayland connector name, e.g. "HDMI-A-1" (wlopm only)
      */
     output: string;
+    /**
+     * Where the clock and readings sit on the kiosk
+     */
+    overlay_position: 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
     /**
      * Counter-clockwise screen rotation in degrees (wlopm only); applied live via wlr-randr
      */
@@ -211,6 +219,7 @@ export type ImageItem = {
 };
 
 export type ImagePayload = {
+    captions?: Array<PhotoCaption> | null;
     names: Array<string> | null;
 };
 
@@ -250,8 +259,10 @@ export type KioskLabelsDto = {
 
 export type KioskPayload = {
     hide_clock_date: boolean;
+    hide_photo_info: boolean;
     labels: KioskLabels;
     locale: string;
+    overlay_position: string;
     sensors: Array<string> | null;
     timezone: string;
     version: string;
@@ -343,6 +354,17 @@ export type NextChangeDto = {
      * The scheduled time of day, HH:MM in the frame's timezone
      */
     time: string;
+};
+
+export type PhotoCaption = {
+    /**
+     * "City, Country" where the photo was taken
+     */
+    place?: string;
+    /**
+     * Local capture date, YYYY-MM-DD
+     */
+    taken?: string;
 };
 
 export type PingEvent = {
